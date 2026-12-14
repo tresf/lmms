@@ -14,7 +14,7 @@ libsdl2
 libsndfile
 libvorbis
 lilv
-pkgconf
+pkgconfig
 portaudio
 py-dmgbuild
 qt6-qtbase
