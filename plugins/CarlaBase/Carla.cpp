@@ -148,6 +148,12 @@ static const char* host_ui_save_file(NativeHostHandle, bool isDir, const char* t
 
 // -----------------------------------------------------------------------
 
+bool CarlaSubPluginFeatures::isPluginLoadable() const
+{
+	return !carla_get_native_patchbay_plugin() || !carla_get_native_rack_plugin();
+}
+
+// -----------------------------------------------------------------------
 
 CarlaInstrument::CarlaInstrument(InstrumentTrack* const instrumentTrack, const Descriptor* const descriptor, const bool isPatchbay)
     : Instrument(instrumentTrack, descriptor, nullptr, Flag::IsSingleStreamed | Flag::IsMidiBased | Flag::IsNotBendable),

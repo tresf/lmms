@@ -197,6 +197,8 @@ public:
 			{
 			}
 
+			//! If false, LMMS will not display this plugin in the GUI and attempts to load it will fail
+			virtual bool isPluginLoadable() const { return true; }
 
 		private:
 			// You can add values mapped by "Key" below

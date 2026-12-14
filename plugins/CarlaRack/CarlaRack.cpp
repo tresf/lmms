@@ -46,8 +46,8 @@ Plugin::Descriptor PLUGIN_EXPORT carlarack_plugin_descriptor =
     Plugin::Type::Instrument,
     new PluginPixmapLoader( "logo" ),
     nullptr,
-    nullptr,
-} ;
+    new CarlaSubPluginFeatures{Plugin::Type::Instrument}
+};
 
 PLUGIN_EXPORT Plugin* lmms_plugin_main(Model* m, void*)
 {

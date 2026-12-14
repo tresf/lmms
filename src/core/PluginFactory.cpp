@@ -189,6 +189,14 @@ void PluginFactory::discoverPlugins()
 							  arg(file.absoluteFilePath()).arg(descriptorName);
 				continue;
 			}
+
+			if (pluginDescriptor->subPluginFeatures && !pluginDescriptor->subPluginFeatures->isPluginLoadable())
+			{
+				qWarning() << qApp->translate("PluginFactory",
+					"LMMS plugin %1 cannot be loaded. Please check that any required 3rd-party packages are installed.")
+						.arg(file.absoluteFilePath());
+				continue;
+			}
 		}
 
 		if(pluginDescriptor)

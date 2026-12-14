@@ -172,6 +172,16 @@ private:
 
 // -------------------------------------------------------------------
 
+class CARLABASE_EXPORT CarlaSubPluginFeatures : public Plugin::Descriptor::SubPluginFeatures
+{
+public:
+	using Plugin::Descriptor::SubPluginFeatures::SubPluginFeatures;
+
+	bool isPluginLoadable() const override;
+};
+
+// -------------------------------------------------------------------
+
 class CARLABASE_EXPORT CarlaInstrument : public Instrument
 {
     Q_OBJECT
