@@ -175,9 +175,8 @@ IF(LMMS_BUILD_APPLE)
 		# Configure Qt
 		SET(Qt5_DIR "${MACPORTS_PREFIX}/lib/cmake/Qt5")
 		SET(Qt5Test_DIR "${MACPORTS_PREFIX}/lib/cmake/Qt5Test")
-		SET(Qt6_DIR "${MACPORTS_PREFIX}/lib/cmake/Qt6")
-		SET(Qt6Test_DIR "${MACPORTS_PREFIX}/lib/cmake/Qt6Test")
-		LINK_DIRECTORIES(${LINK_DIRECTORIES} ${APPLE_PREFIX}/lib)
+		SET(Qt6_DIR "${MACPORTS_PREFIX}/libexec/qt6/lib/cmake/Qt6")
+		SET(Qt6Test_DIR "${MACPORTS_PREFIX}/libexec/qt6/lib/cmake/Qt6Test")
 	ENDIF()
 
 	# Detect OS Version

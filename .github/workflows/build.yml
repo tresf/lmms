@@ -235,7 +235,8 @@ jobs:
             ccache-${{ github.job }}-${{ matrix.arch }}-${{ github.ref }}-
             ccache-${{ github.job }}-${{ matrix.arch }}-
           path: ~/Library/Caches/ccache
-      - name: Install dependencies
+      - name: Install dependencies (arm64)
+        if: ${{ matrix.arch == 'arm64' }}
         run: |
           brew bundle install --verbose
           pipx install dmgbuild
@@ -244,6 +245,13 @@ jobs:
           HOMEBREW_NO_AUTO_UPDATE: 1
           HOMEBREW_NO_INSTALL_UPGRADE: 1
           HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
+      - name: Install dependencies (x86_64)
+        if: ${{ matrix.arch == 'x86_64' }}
+        run: |
+          wget https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg
+          sudo installer -pkg ./MacPorts-2.12.7-15-Sequoia.pkg -target /
+          rm ./MacPorts-2.12.7-15-Sequoia.pkg
+          sudo port install $(xargs < .github/workflows/deps-macos-macports.txt)
       - name: Configure
         run: |
           ccache --zero-stats
