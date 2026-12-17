@@ -180,16 +180,11 @@ jobs:
           ccache --show-stats
         env:
           CCACHE_MAXSIZE: 500M
-  macos:
+  macos-arm64:
     strategy:
       fail-fast: false
       matrix:
-        arch: [ x86_64, arm64 ]
         include:
-          - arch: x86_64
-            os: macos-15-intel
-            xcode: "16.4"
-            macosx_deployment_target: 10.15
           - arch: arm64
             os: macos-15
             xcode: "16.4"
@@ -204,6 +199,7 @@ jobs:
         -DTARGET_UARCH=official
         -DWANT_QT6=ON
         -DUSE_COMPILE_CACHE=ON
+        -DLMMS_USE_HOMEBREW=1
       CCACHE_MAXSIZE: 0
       CCACHE_NOCOMPRESS: 1
       DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
@@ -217,10 +213,8 @@ jobs:
         run: |
           echo "CMAKE_BUILD_PARALLEL_LEVEL=$(sysctl -n hw.logicalcpu)" | tee -a "$GITHUB_ENV"
       - name: Clean up Homebrew download cache
-        if: ${{ matrix.arch == 'arm64' }}
         run: rm -rf ~/Library/Caches/Homebrew/downloads
       - name: Restore Homebrew download cache
-        if: ${{ matrix.arch == 'arm64' }}
         id: cache-homebrew
         uses: actions/cache/restore@v6
         with:
@@ -238,27 +232,14 @@ jobs:
             ccache-${{ github.job }}-${{ matrix.arch }}-
           path: ~/Library/Caches/ccache
       - name: Install dependencies (Homebrew)
-        if: ${{ matrix.arch == 'arm64' }}
         run: |
           brew bundle install --verbose
           pipx install dmgbuild
           pipx ensurepath
-          echo "LMMS_DEPENDENCIES=-DLMMS_USE_HOMEBREW=1" >> "$GITHUB_ENV"
         env:
           HOMEBREW_NO_AUTO_UPDATE: 1
           HOMEBREW_NO_INSTALL_UPGRADE: 1
           HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
-      - name: Install dependencies (MacPorts)
-        if: ${{ matrix.arch == 'x86_64' }}
-        run: |
-          wget https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg
-          sudo installer -pkg ./MacPorts-2.12.7-15-Sequoia.pkg -target /
-          rm ./MacPorts-2.12.7-15-Sequoia.pkg
-          export PATH=$PATH:/opt/local/bin:/opt/local/sbin
-          echo "/opt/local/bin" >> "$GITHUB_PATH"
-          echo "/opt/local/sbin" >> "$GITHUB_PATH"
-          sudo port install $(xargs < .github/workflows/deps-macos-macports.txt)
-          echo "LMMS_DEPENDENCIES=-DLMMS_USE_MACPORTS=1" >> "$GITHUB_ENV"
       - name: Configure
         run: |
           ccache --zero-stats
@@ -267,8 +248,7 @@ jobs:
                 -B build \
                 -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} \
                 -DCMAKE_OSX_DEPLOYMENT_TARGET=${{ matrix.macosx_deployment_target }} \
-                $CMAKE_OPTS \
-                $LMMS_DEPENDENCIES
+                $CMAKE_OPTS
       - name: Build
         run: cmake --build build
       - name: Run tests
@@ -291,9 +271,9 @@ jobs:
           echo "[ccache stats]"
           ccache --show-stats --verbose
         env:
-          CCACHE_MAXSIZE: 500MB
+          CCACHE_MAXSIZE: 500M
       - name: Save Homebrew download cache
-        if: ${{ matrix.arch == 'arm64' && steps.cache-homebrew.outputs.cache-matched-key != env.key }}
+        if: ${{ steps.cache-homebrew.outputs.cache-matched-key != env.key }}
         uses: actions/cache/save@v6
         with:
           key: ${{ env.key }}
@@ -301,6 +281,63 @@ jobs:
         env:
           key: "homebrew-${{ matrix.arch }}\
             -${{ hashFiles('Brewfile.lock.json') }}"
+  macos-x86_64:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            os: macos-15-intel
+            xcode: "16.4"
+            macosx_deployment_target: 10.15
+    name: macos-${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    env:
+      CMAKE_OPTS: >-
+        -Werror=dev
+        -DUSE_WERROR=OFF
+        -DCMAKE_BUILD_TYPE=RelWithDebInfo
+        -DTARGET_UARCH=official
+        -DWANT_QT6=ON
+        -DUSE_COMPILE_CACHE=ON
+        -DLMMS_USE_MACPORTS=1
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          submodules: recursive
+      - name: Setup MacPorts
+        uses: melusina-org/setup-macports@v1
+        with:
+          parameters: '.github/workflows/deps-macos-macports.yaml'
+      - name: Set up environment
+        run: |
+          echo "CMAKE_BUILD_PARALLEL_LEVEL=$(sysctl -n hw.logicalcpu)" | tee -a "$GITHUB_ENV"
+      - name: Configure
+        run: |
+          ccache --zero-stats
+          mkdir build
+          cmake -S . \
+                -B build \
+                -DCMAKE_OSX_ARCHITECTURES=${{ matrix.arch }} \
+                -DCMAKE_OSX_DEPLOYMENT_TARGET=${{ matrix.macosx_deployment_target }} \
+                $CMAKE_OPTS
+      - name: Build
+        run: cmake --build build
+      - name: Run tests
+        run: |
+          cd build/tests
+          ctest --output-on-failure -j3
+      - name: Package
+        run: |
+          cmake --build build --target package
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: build/lmms-*.dmg
   mingw:
     name: mingw64
     runs-on: ubuntu-24.04
@@ -328,9 +365,9 @@ jobs:
         id: cache-deps
         uses: actions/cache@v6
         with:
-          key: vcpkg-mingw${{ matrix.arch }}-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-mingw64-${{ hashFiles('vcpkg.json') }}
           restore-keys: |
-            vcpkg-mingw${{ matrix.arch }}-
+            vcpkg-mingw64-
           path: build/vcpkg_installed
       - name: Cache ccache data
         uses: actions/cache@v6
@@ -463,7 +500,7 @@ jobs:
           echo "[ccache stats]"
           ccache --show-stats --verbose
         env:
-          CCACHE_MAXSIZE: 500MB
+          CCACHE_MAXSIZE: 500M
   msys2:
     name: windows-arm64
     runs-on: windows-11-arm
@@ -530,4 +567,4 @@ jobs:
           echo "[ccache stats]"
           /clang64/bin/ccache.exe --show-stats --verbose
         env:
-          CCACHE_MAXSIZE: 500MB
+          CCACHE_MAXSIZE: 500M

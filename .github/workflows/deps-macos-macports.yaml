@@ -1,0 +1,31 @@
+ports:
+  - name: ccache
+  - name: cmake
+  - name: fftw-3
+  - name: fftw-3-long
+  - name: fftw-3-single
+  - name: fltk
+  - name: fluidsynth
+  - name: git
+  - name: jack
+  - name: lame
+  - name: libgig
+  - name: libogg
+  - name: libsamplerate
+  - name: libsdl2
+  - name: libsndfile
+  - name: libvorbis
+  - name: lilv
+  - name: pkgconfig
+  - name: portaudio
+  - name: py-dmgbuild
+  - name: qt6-qtbase
+    select:
+      - debug
+  - name: qt6-qtsvg
+    select:
+      - debug
+  - name: qt6-qttools
+    select:
+      - debug
+  - name: stk
