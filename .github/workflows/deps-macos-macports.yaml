@@ -6,7 +6,6 @@ ports:
   - name: fftw-3-single
   - name: fltk
   - name: fluidsynth
-  - name: git
   - name: jack
   - name: lame
   - name: libgig
