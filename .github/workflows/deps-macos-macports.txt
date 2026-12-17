@@ -18,7 +18,7 @@ lilv
 pkgconfig
 portaudio
 py-dmgbuild
-qt6-qtbase
-qt6-qtsvg
-qt6-qttools
+qt6-qtbase +debug
+qt6-qtsvg +debug
+qt6-qttools +debug
 stk
